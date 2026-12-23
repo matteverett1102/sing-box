@@ -46,6 +46,12 @@ func writeMinimalConfig(t *testing.T, dir string) string {
   ],
   "route": {
     "final": "proxy"
+  },
+  "experimental": {
+    "cache_file": {
+      "enabled": true,
+      "path": "` + filepath.Join(dir, "cache.db") + `"
+    }
   }
 }`
 	if err := os.WriteFile(cfgPath, []byte(cfg), 0o644); err != nil {
