@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>sing-box Gateway Web GUI</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">SB</div>
+        <div>
+          <h1>sing-box Gateway</h1>
+          <div class="subtitle" id="status-subtitle">Connecting...</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="status-pill" id="core-status-pill">Checking</span>
+        <button class="btn btn-secondary" id="btn-reload" title="Reload sing-box core">Reload Core</button>
+        <button class="btn btn-icon" id="btn-theme" title="Toggle theme">◐</button>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="nodes">Nodes</button>
+      <button class="tab" data-tab="import">Import / Subscription</button>
+      <button class="tab" data-tab="config">Config JSON</button>
+      <button class="tab" data-tab="logs">Logs</button>
+    </nav>
+
+    <main class="content">
+      <!-- NODES TAB -->
+      <section class="tab-panel active" id="panel-nodes">
+        <div class="summary-bar">
+          <div class="summary-card active-card">
+            <div class="summary-label">Active Gateway Node</div>
+            <div class="summary-value" id="active-node-name">—</div>
+            <div class="summary-meta" id="active-selector-meta">Selector: —</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label">Saved Proxy Nodes</div>
+            <div class="summary-value" id="node-count">0</div>
+            <div class="summary-meta" id="config-path-meta">—</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label">Core Uptime</div>
+            <div class="summary-value" id="uptime-value">—</div>
+            <div class="summary-meta" id="version-meta">—</div>
+          </div>
+        </div>
+
+        <div id="core-error-banner" class="alert alert-error hidden"></div>
+
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <select id="selector-picker" class="input select-compact" title="Selector group"></select>
+            <input id="node-search" class="input" type="search" placeholder="Filter nodes by tag, protocol, or server...">
+          </div>
+          <div class="toolbar-right">
+            <button class="btn btn-secondary" id="btn-test-all">Test All Latency</button>
+            <button class="btn btn-primary" id="btn-add-node">+ Add Node</button>
+          </div>
+        </div>
+
+        <div id="nodes-grid" class="nodes-grid"></div>
+
+        <details class="groups-section" id="groups-section">
+          <summary>Groups &amp; Built-in Outbounds (<span id="builtin-count">0</span>)</summary>
+          <div id="groups-grid" class="nodes-grid compact-grid"></div>
+        </details>
+      </section>
+
+      <!-- IMPORT TAB -->
+      <section class="tab-panel" id="panel-import">
+        <div class="card">
+          <h2>Import Share Links</h2>
+          <p class="muted">Paste one or more share URIs (<code>vless://</code>, <code>vmess://</code>, <code>trojan://</code>, <code>ss://</code>, <code>hysteria2://</code>, <code>tuic://</code>, <code>anytls://</code>, <code>socks://</code>, <code>http://</code>) or a Base64 subscription payload.</p>
+          <textarea id="import-links-input" class="code-area" rows="7" placeholder="vless://uuid@example.com:443?security=reality&sni=www.microsoft.com&fp=chrome&pbk=...#MyNode"></textarea>
+          <div class="row-actions">
+            <label class="checkbox-label">
+              <input type="checkbox" id="import-links-selector" checked> Add imported nodes to selector group
+            </label>
+            <div class="spacer"></div>
+            <button class="btn btn-secondary" id="btn-preview-links">Preview</button>
+            <button class="btn btn-primary" id="btn-save-links">Import &amp; Save</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Import Subscription URL</h2>
+          <p class="muted">Fetch a remote Base64 URI list or sing-box JSON subscription URL and add its nodes to your gateway.</p>
+          <div class="inline-form">
+            <input id="import-sub-url" class="input" type="url" placeholder="https://example.com/subscription">
+            <button class="btn btn-secondary" id="btn-preview-sub">Preview</button>
+            <button class="btn btn-primary" id="btn-save-sub">Fetch &amp; Save</button>
+          </div>
+        </div>
+
+        <div id="import-preview-card" class="card hidden">
+          <div class="card-header">
+            <h3>Parsed Nodes Preview (<span id="import-preview-count">0</span>)</h3>
+          </div>
+          <div id="import-warnings" class="alert alert-warn hidden"></div>
+          <pre id="import-preview-json" class="code-preview"></pre>
+        </div>
+      </section>
+
+      <!-- CONFIG JSON TAB -->
+      <section class="tab-panel" id="panel-config">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Full Configuration</h2>
+              <div class="muted" id="raw-config-path">—</div>
+            </div>
+            <div class="toolbar-right">
+              <button class="btn btn-secondary" id="btn-config-reload">Reload File</button>
+              <button class="btn btn-secondary" id="btn-config-format">Format JSON</button>
+              <button class="btn btn-secondary" id="btn-config-validate">Validate</button>
+              <button class="btn btn-primary" id="btn-config-save">Save &amp; Apply</button>
+            </div>
+          </div>
+          <div id="config-feedback" class="alert hidden"></div>
+          <textarea id="raw-config-editor" class="code-area tall-area" spellcheck="false"></textarea>
+        </div>
+      </section>
+
+      <!-- LOGS TAB -->
+      <section class="tab-panel" id="panel-logs">
+        <div class="card">
+          <div class="card-header">
+            <h2>Core &amp; Web GUI Logs</h2>
+            <div class="toolbar-right">
+              <label class="checkbox-label">
+                <input type="checkbox" id="logs-autorefresh" checked> Auto-refresh
+              </label>
+              <button class="btn btn-secondary" id="btn-logs-refresh">Refresh</button>
+              <button class="btn btn-secondary" id="btn-logs-clear">Clear</button>
+            </div>
+          </div>
+          <div id="logs-container" class="logs-box"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ADD / EDIT NODE MODAL -->
+  <div id="node-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" id="node-modal-backdrop"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="node-modal-title">Add Node</h2>
+        <button class="btn btn-icon" id="btn-close-modal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="field-protocol">Protocol (All sing-box types)</label>
+            <select id="field-protocol" class="input"></select>
+          </div>
+          <div class="form-field">
+            <label for="field-tag">Node Tag (Name)</label>
+            <input id="field-tag" class="input" type="text" placeholder="e.g. JP-VLESS-01">
+          </div>
+          <div class="form-field">
+            <label for="field-server">Server / Address</label>
+            <input id="field-server" class="input" type="text" placeholder="example.com">
+          </div>
+          <div class="form-field">
+            <label for="field-port">Server Port</label>
+            <input id="field-port" class="input" type="number" min="1" max="65535" placeholder="443">
+          </div>
+        </div>
+
+        <div class="form-field">
+          <div class="field-label-row">
+            <label for="field-json">Node Configuration JSON (supports every sing-box field &amp; protocol)</label>
+            <button type="button" class="btn-link" id="btn-format-node-json">Format JSON</button>
+          </div>
+          <textarea id="field-json" class="code-area" rows="14" spellcheck="false"></textarea>
+        </div>
+
+        <label class="checkbox-label" id="add-to-selector-row">
+          <input type="checkbox" id="field-add-to-selector" checked> Add to primary selector group automatically
+        </label>
+
+        <div id="node-modal-error" class="alert alert-error hidden"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="btn-cancel-modal">Cancel</button>
+        <button class="btn btn-primary" id="btn-save-node">Save &amp; Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUTH MODAL -->
+  <div id="auth-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h2>Authentication Required</h2>
+      </div>
+      <div class="modal-body">
+        <p class="muted">Enter the Web GUI secret configured on your sing-box server.</p>
+        <input id="auth-secret-input" class="input" type="password" placeholder="Secret password / token">
+        <div id="auth-error" class="alert alert-error hidden"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" id="btn-auth-submit">Sign In</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
